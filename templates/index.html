@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Video Dubbing Studio (Python + Flask)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-slate-900">
+    <div class="min-h-screen text-slate-200 font-sans p-4 sm:p-6 lg:p-8">
+        <div class="max-w-7xl mx-auto">
+            <header class="text-center mb-10">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extold tracking-tight">
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-emerald-400">
+                      AI Video Dubbing Studio
+                    </span>
+                </h1>
+                <p class="mt-4 text-lg text-slate-400 max-w-3xl mx-auto">
+                    Bring your content to a wider audience. Dub videos from English to Indian languages with the power of Gemini.
+                </p>
+            </header>
+
+            <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- LEFT COLUMN: INPUTS -->
+                <div class="flex flex-col gap-8">
+                    <div class="bg-slate-800/50 p-6 rounded-2xl shadow-lg border border-slate-700">
+                        <h2 class="text-xl font-bold mb-4 text-sky-400">1. Provide Your Video</h2>
+                        <div class="border-b border-slate-700 mb-4">
+                            <button id="tab-upload" class="tab-button active">File Upload</button>
+                            <button id="tab-youtube" class="tab-button">YouTube URL</button>
+                        </div>
+
+                        <!-- Upload Panel -->
+                        <div id="panel-upload">
+                            <div id="drop-zone" class="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors duration-300 border-slate-600 hover:border-sky-600 hover:bg-slate-700/30">
+                                <input type="file" id="video-input" accept="video/*" class="hidden" />
+                                <div id="upload-prompt" class="text-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                                    <p class="mt-4 font-semibold text-slate-300"><span class="text-sky-400">Click to upload</span> or drag and drop</p>
+                                    <p class="text-sm text-slate-500">MP4, MOV, AVI, or WEBM</p>
+                                </div>
+                                <div id="file-info" class="hidden text-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
+                                    <p id="file-name" class="mt-4 font-semibold"></p>
+                                    <p id="file-size" class="text-sm text-slate-400"></p>
+                                    <button type="button" id="change-video-btn" class="mt-4 text-sm text-sky-400 hover:text-sky-300 font-semibold">Change video</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- YouTube Panel -->
+                        <div id="panel-youtube" class="hidden">
+                            <div class="flex gap-2">
+                                <div class="relative flex-grow">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                                    <input type="text" id="youtube-url-input" placeholder="Enter YouTube video URL..." class="w-full bg-slate-900 border border-slate-600 rounded-lg pl-10 pr-4 py-3 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-shadow duration-200" />
+                                </div>
+                                <button id="load-youtube-btn" class="px-4 py-2 font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-500 transition-colors duration-200">Load</button>
+                            </div>
+                            <div id="youtube-player-container" class="mt-4 aspect-video hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/50 p-6 rounded-2xl shadow-lg border border-slate-700">
+                        <div class="flex justify-between items-center mb-4">
+                           <h2 class="text-xl font-bold text-sky-400">2. Provide English Transcript</h2>
+                           <button id="fetch-transcript-btn" class="hidden flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-sky-300 bg-sky-900/50 border border-sky-800 rounded-md hover:bg-sky-800/50 disabled:opacity-50 disabled:cursor-wait transition-colors">
+                                <!-- Button content is set by JS -->
+                           </button>
+                        </div>
+                        <textarea id="transcript-input" placeholder="Paste or type the full English transcript of your video here, or use the 'Fetch' button for YouTube videos." class="w-full h-48 p-4 bg-slate-900 border border-slate-600 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-shadow duration-200 resize-none text-slate-300"></textarea>
+                        <p id="transcript-error" class="text-sm text-red-400 mt-2 hidden"></p>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: CONFIG & OUTPUT -->
+                <div class="flex flex-col gap-8">
+                    <div class="bg-slate-800/50 p-6 rounded-2xl shadow-lg border border-slate-700">
+                        <h2 class="text-xl font-bold mb-4 text-sky-400">3. Select Target Language</h2>
+                        <select id="language-select" class="w-full p-3 bg-slate-900 border border-slate-600 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-shadow duration-200">
+                            <!-- Options populated by JS -->
+                        </select>
+                    </div>
+                    
+                    <button id="dub-video-btn" class="w-full flex items-center justify-center gap-3 py-4 px-6 text-lg font-bold text-white bg-sky-600 rounded-lg shadow-lg hover:bg-sky-500 disabled:bg-slate-600 disabled:cursor-not-allowed disabled:text-slate-400 transition-all duration-300 transform hover:scale-105 disabled:scale-100">
+                        Dub Video
+                    </button>
+                    
+                    <div id="status-container" class="hidden bg-slate-800/50 p-6 rounded-2xl shadow-lg border border-slate-700">
+                        <h2 class="text-xl font-bold mb-4 text-sky-400">Status</h2>
+                        <div id="status-content"></div>
+                    </div>
+
+                    <div id="result-container" class="hidden bg-slate-800/50 p-6 rounded-2xl shadow-lg border border-slate-700 animate-fade-in">
+                        <h2 class="text-2xl font-bold mb-4 text-emerald-400">Dubbing Complete!</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Original Video</h3>
+                                <div id="result-video-container"></div>
+                            </div>
+                            <div>
+                                <h3 id="result-transcript-lang" class="text-lg font-semibold mb-2">Translated Transcript</h3>
+                                <p id="result-transcript" class="p-4 bg-slate-900 border border-slate-600 rounded-lg max-h-40 overflow-y-auto text-slate-300"></p>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Dubbed Audio</h3>
+                                <audio id="result-audio" controls class="w-full"></audio>
+                                <a id="result-download-link" href="#" download="dubbed_audio.wav" class="mt-4 inline-block text-sky-400 hover:text-sky-300 font-semibold">
+                                  Download Dubbed Audio (.wav)
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
